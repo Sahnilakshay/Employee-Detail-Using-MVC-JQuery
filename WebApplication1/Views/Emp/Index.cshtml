@@ -1,0 +1,252 @@
+﻿@{
+    ViewBag.Title = "Index";
+}
+
+<h2>Employee</h2>
+
+<table>
+    <tr>
+        <td>Name</td>
+        <td><input type="text" id="txtname" /></td>
+    </tr>
+
+
+    <tr>
+        <td>Age</td>
+        <td><input type="text" id="txtage" /></td>
+    </tr>
+
+    <tr>
+        <td>Country</td>
+        <td>
+            <select id="ddlcountry" onchange="ShowState()">
+                <option value="0">--Select--</option>
+            </select>
+        </td>
+    </tr>
+
+    <tr>
+        <td>State</td>
+        <td>
+
+            <select id="ddlstate">
+                <option value="0">--Select--</option>
+            </select>
+        </td>
+    </tr>
+
+    <tr>
+        <td></td>
+        <td><input type="button" id="btnsubmit" value="Submit" onclick="SaveData()" /></td>
+    </tr>
+
+</table>
+
+<table id="tbl" border="5">
+    <tr>
+        <th>Name</th>
+        <th>Age</th>
+        <th>Country</th>
+        <th>State</th>
+        <th>Delete</th>
+        <th>Edit</th>
+    </tr>
+</table>
+<script src="~/Scripts/jquery-3.4.1.min.js"></script>
+
+<script type="text/javascript">
+
+    var idd = 0;
+    $(document).ready(function () {
+
+        ShowData();
+        ShowCountry();
+    });
+
+
+
+    function SaveData() {
+
+        if ($("#btnsubmit").val() == "Submit") {
+            var valid = validation();
+            if (valid == "") {
+                $.ajax({
+
+                    url: 'Emp/addemployee',
+                    type: 'post',
+                    data: {
+                        name: $("#txtname").val(), age: $("#txtage").val(), country: $("#ddlcountry").val(), state: $("#ddlstate").val()
+
+                    },
+                    success: function () {
+                        alert('Data Saved');
+                        ShowData();
+                        Clear();
+                    },
+                    error: function () {
+                        alert('not saved');
+                    }
+
+                });
+            }
+
+            else {
+                alert(valid);
+            }
+        }
+
+
+        else if ($("#btnsubmit").val() == "Update") {
+            $.ajax({
+
+                url: 'Emp/updateemployee',
+                type: 'post',
+                data: {
+                    Id: idd, name: $("#txtname").val(), age: $("#txtage").val(), country: $("#ddlcountry").val(), state: $("#ddlstate").val()
+
+                },
+                success: function () {
+                    alert('update data');
+                    ShowData();
+                    Clear();
+                },
+                error: function () {
+                    alert('not updated');
+                }
+
+            });
+        }
+
+    }
+
+
+    function ShowData() {
+        $.ajax({
+            url: 'Emp/showemployee',
+            type: 'post',
+            data: {},
+            success: function (data) {
+                data = JSON.parse(data);
+                $("#tbl").find("tr:gt(0)").remove();
+                for (var i = 0; i < data.length; i++) {
+                    $("#tbl").append('<tr>  <td>' + data[i].name + '</td>   <td>' + data[i].age + '</td> <td>' + data[i].cname + '</td> <td>' + data[i].sname + '</td> <td><input type="button" value="Delete" id="btndelete" onclick="DeleteData(' + data[i].Id + ')"</td> <td><input type="button" value="Edit" id="btnedit" onclick="EditData(' + data[i].Id + ')"</td> </tr>');
+                }
+            },
+            error: function () {
+                alert('dt not found');
+            }
+
+        })
+    }
+
+
+    function EditData(Id) {
+        $.ajax({
+
+            url: 'Emp/editemployee',
+            type: 'post',
+            data: { Id: Id },
+            async: false,
+            success: function (data) {
+                data = JSON.parse(data);
+                $("#txtname").val(data[0].name);
+                $("#txtage").val(data[0].age);
+                $("#ddlcountry").val(data[0].country);
+                ShowState();
+                $("#ddlstate").val(data[0].state);
+                $("#btnsubmit").val("Update");
+                idd = Id;
+            },
+            error: function () {
+                alert('not upadte');
+            }
+
+        });
+    }
+
+
+    function DeleteData(Id) {
+        debugger;
+        if (confirm('Are you sure')) {
+            $.ajax({
+
+                url: 'Emp/deleteemployee',
+                type: 'post',
+                data: { Id: Id },
+                success: function () {
+                    alert('delete data');
+                    ShowData();
+                    Clear();
+                },
+                error: function () {
+                    alert('not delete');
+                }
+
+            })
+        }
+    }
+
+
+    function ShowCountry() {
+        $.ajax({
+
+            url: 'Emp/countryget',
+            type: 'post',
+            data: {},
+            success: function (data) {
+                data = JSON.parse(data);
+                $("#ddlcountry").empty();
+                $("#ddlcountry").append($('<option></option>').html("--Select--").val(0));
+                for (var i = 0; i < data.length; i++) {
+                    $("#ddlcountry").append($('<option></option>').html(data[i].cname).val(data[i].cid));
+                }
+            },
+            error: function () {
+                alert('not found');
+            }
+
+        });
+    }
+
+
+
+    function ShowState() {
+        $.ajax({
+
+            url: 'Emp/stateget',
+            type: 'post',
+            data: { Id: $("#ddlcountry").val() },
+            async: false,
+            success: function (data) {
+                data = JSON.parse(data);
+                $("#ddlstate").empty();
+                $("#ddlstate").append($('<option></option>').html("--Select--").val(0));
+                for (var i = 0; i < data.length; i++) {
+                    $("#ddlstate").append($('<option></option>').html(data[i].sname).val(data[i].sid));
+                }
+            }
+
+
+        })
+    }
+
+    function Clear() {
+        $("#txtname").val('');
+        $("#txtage").val('');
+        $("#ddlcountry").val(0);
+        $("#ddlstate").val(0);
+        $("#btnsubmit").val("Submit");
+        idd = 0;
+    }
+
+    function validation() {
+        var msg = "";
+        if ($("#txtname").val() == "") {
+            msg += "name required";
+        }
+
+        return msg;
+    }
+
+
+</script>
